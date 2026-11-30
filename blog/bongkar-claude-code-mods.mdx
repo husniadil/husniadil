@@ -1,10 +1,10 @@
 ---
-title: "Bongkar Claude Code Mods: Hook, Event, dan 20 Bagian Layar yang Bisa Diganti"
+title: "Bongkar Claude Code Mods: Hook, Event, dan 27 Bagian Layar yang Bisa Diganti"
 seoTitle: "Bongkar Claude Code Mods: Hook dan Event"
 date: "2026-10-08"
 publishedTime: "2026-10-08T14:55:00Z"
-modifiedTime: "2026-11-23T02:03:00Z"
-description: "Panduan dari nol buat mod Claude Code: rantai hook, kapan tiap event dipanggil, bagian layar yang bisa digambar ulang, remote $, delapan contoh kasus, dan daftar lengkap 59 event."
+modifiedTime: "2026-11-30T02:10:00Z"
+description: "Panduan dari nol buat mod Claude Code: rantai hook, kapan tiap event dipanggil, bagian layar yang bisa digambar ulang, remote $, delapan contoh kasus, dan daftar lengkap 61 event."
 tags:
   [
     "Claude Code",
@@ -23,7 +23,7 @@ Mod itu satu file TypeScript yang nyelip di tengah kerjaan Claude Code. Setiap k
 
 Yang bikin saya kaget: mod bisa ngegambar ulang tampilan bawaan Claude Code. Tiap tool call bisa diganti jadi satu baris, jawaban model bisa digambar ulang pakai gaya lain, dan blok hasil tool bisa disembunyiin. Ini jauh lebih dalam dari sekadar nambah status line atau popup.
 
-Post ini panduan dari nol. Semua nama event, method, dan props di sini saya ambil dari type declaration yang ditulis Claude Code 2.1.330 sendiri. API-nya masih berlabel _early access_, jadi detailnya bisa berubah di rilis berikutnya. Perubahan yang udah masuk ke post ini saya catat di bagian [Pembaruan](#pembaruan).
+Post ini panduan dari nol. Semua nama event, method, dan props di sini saya ambil dari type declaration yang ditulis Claude Code 2.1.332 sendiri. API-nya masih berlabel _early access_, jadi detailnya bisa berubah di rilis berikutnya. Perubahan yang udah masuk ke post ini saya catat di bagian [Pembaruan](#pembaruan).
 
 ## Konsep Inti: Rantai Hook
 
@@ -160,6 +160,8 @@ on("tool.call", { tool: "Bash" }, guard).catch(($, e, next) =>
 `next.called` ngasih tau hook-nya udah sempet manggil `next` atau belum. Kalau belum, `.catch` nolak.
 
 Dua event izin yang lebih baru sama aturannya. `tool.judge` jalan sebelum classifier auto mode, dan hook yang gagal di-skip, jadi classifier yang mutusin. Guard-nya pakai `.catch(() => ({ decision: "deny" }))`. `tool.run` jalan setelah tool call diizinkan dan tepat sebelum tool-nya jalan. Hook yang gagal di-skip dan tool-nya tetap jalan, jadi guard-nya pakai `.catch(($, e, next) => next.called ? next(e) : { deny: "guard-nya error" })`.
+
+Kalau Code Mode nyala, guard di `tool.judge` aja ga cukup. Kalau auto mode udah ngizinin script-nya, `next(e)` langsung jawab `allow` tanpa nanya classifier. Kalau session-nya dinilai server, edit, `rm`, `mv`, dan command read-only di dalam proyek yang dijalanin script ga lewat `tool.judge` sama sekali. Jadi pasang juga guard di `tool.check`. `tool.call` tetap dipanggil buat tiap tool call dari script, pakai nama tool-nya, tapi call model ke tool Code Mode sendiri cuma kedengeran sama matcher yang nulis nama lengkapnya, misalnya `{ tool: "REPL" }`.
 
 ## Kapan Mod Dipanggil
 
@@ -298,16 +300,18 @@ on("session.end", async ($, e, next) => {
 
 ## Bagian Layar yang Bisa Diganti
 
-Event `ui.render` bisa ngegambar ulang 20 component. Delapan belas di antaranya bawaan Claude Code. `Placed` itu baris yang ditaruh mod sendiri lewat `$.ui.place`, dan `Backdrop` itu latar yang dipasang mod lewat `$.theme.set`, cuma digambar di aplikasi desktop dan mobile. Karena itu `Backdrop` ga ada di gambar di bawah ini. `ContextMenu` yang cuma ada di desktop dan `AgentRow` juga ga digambar di sini, keduanya dijelasin di bawah gambar. Gambar ini skematik, posisi persisnya bisa beda. Label di kanan tiap baris itu nama component-nya. Label yang berawalan `$.ui.` itu method, bukan component, dan kotak input ga bisa digambar ulang sebagai component. Klik baris mana aja buat lihat itu component apa dan mod mana yang udah ngutak-atiknya.
+Event `ui.render` bisa ngegambar ulang 27 component. Dua puluh lima di antaranya bawaan Claude Code. `Placed` itu baris yang ditaruh mod sendiri lewat `$.ui.place`, dan `Backdrop` itu latar yang dipasang mod lewat `$.theme.set`, cuma digambar di aplikasi desktop dan mobile. Karena itu `Backdrop` ga ada di gambar di bawah ini. `ContextMenu` yang cuma ada di desktop, `AgentRow`, lapisan `Underlay` di bawah UI fullscreen terminal, dan component yang cuma ngatur urutan (`BesidePromptList`, `UnderlayList`) juga ga digambar di sini, semuanya dijelasin di bawah gambar. Gambar ini skematik, posisi persisnya bisa beda. Label di kanan tiap baris itu nama component-nya. Label yang berawalan `$.ui.` itu method, bukan component, dan kotak input ga bisa digambar ulang sebagai component. Klik baris mana aja buat lihat itu component apa dan mod mana yang udah ngutak-atiknya.
 
 <TerminalMap
   title="claude ~/proyek"
   label="Peta layar Claude Code"
   initial="ToolUse"
   rows={[
+    { id: "Welcome", text: "✻ Claude Code v2.1.332, ~/proyek", tag: "Welcome" },
     { id: "InfoNotice", text: "  Opus 5.5, Claude Max, /model", tag: "InfoNotice", muted: true },
     { id: "UserMessage", text: "> rapihin README terus commit", tag: "UserMessage" },
     { id: "AssistantMessage", text: "● Oke, saya cek README-nya dulu.", tag: "AssistantMessage" },
+    { id: "CodeBlock", text: "  bash │ git add README.md", tag: "CodeBlock" },
     { id: "ToolGroup", text: "● Read 3 files, searched 2 patterns", tag: "ToolGroup" },
     { id: "ToolUse", text: "● Bash(git status)", tag: "ToolUse" },
     { id: "ToolResult", text: "  ⎿  On branch main, 2 files changed", tag: "ToolResult", muted: true },
@@ -321,6 +325,8 @@ Event `ui.render` bisa ngegambar ulang 20 component. Delapan belas di antaranya 
     { id: "Placed", text: "● build: 3 test gagal", tag: "$.ui.place", kind: "method" },
     { id: "AbovePrompt", text: "Last turn: 80s, 4 tool calls  [Hide]", tag: "AbovePrompt" },
     { id: "PromptInput", text: "> █", tag: "kotak input", kind: "locked" },
+    { id: "BesidePrompt", text: "                         ▮▮▮▯ 62%", tag: "BesidePrompt" },
+    { id: "StatusLine", text: "main · 2 files changed", tag: "StatusLine", muted: true },
     { id: "PromptHint", text: "esc to interrupt", tag: "PromptHint", muted: true },
     { id: "SessionMode", text: "focus", tag: "SessionMode", muted: true },
     { id: "Status", text: "status: 1 test gagal", tag: "$.ui.status", kind: "method" },
@@ -380,6 +386,20 @@ Mod `glamour-dark` dari repo yang sama nge-parse markdown-nya sendiri, terus gam
 
 </PickPanel>
 
+<PickPanel id="Welcome">
+
+**`Welcome`**: logo pembuka di terminal, plus baris versi, model, plan, dan folder. Hook bisa nyembunyiinnya pakai `Box` kosong atau gambar tree sendiri. Props-nya read-only. Kalau logonya diganti, engine tetap nambah satu baris redup buat hal yang wajib kamu lihat, misalnya peringatan akses atau trial yang udah habis. Cuma dipanggil di terminal.
+
+</PickPanel>
+
+<PickPanel id="CodeBlock">
+
+**`CodeBlock`**: satu blok kode (fenced block) di level teratas jawaban model. Dipanggil waktu baris pembukanya lengkap dan waktu bloknya ditutup, ga tiap kali isinya nambah. Blok di dalam list, quote, atau hasil tool ga ikut.
+
+Yang berubah cuma tampilannya. Pesan yang disimpen dan `/copy` tetap pakai teks aslinya. Cuma dipanggil di terminal.
+
+</PickPanel>
+
 <PickPanel id="TurnDuration">
 
 **`TurnDuration`**: baris penutup turn di transcript, misalnya `Baked for 3s`.
@@ -408,6 +428,8 @@ Bentuknya union berdasarkan `kind`, jadi match-nya pakai `{ props: { kind: "back
 
 `word`, `message`, dan `suffix`-nya bisa diubah, atau semuanya diganti tree sendiri.
 
+Tip yang muncul di bawah spinner punya event sendiri, `ui.tip`. Hook-nya bisa milih satu tip dari kandidat, nambah tip sendiri, atau ga nampilin tip sama sekali.
+
 </PickPanel>
 
 <PickPanel id="Placed">
@@ -430,9 +452,23 @@ Event ini dipanggil sekali untuk tiap plugin yang nge-hook-nya, dan `e.plugin` n
 
 <PickPanel id="PromptInput">
 
-**Kotak input** ga ada di daftar 20 component itu, jadi ga bisa digambar ulang sebagai component.
+**Kotak input** ga ada di daftar 27 component itu, jadi ga bisa digambar ulang sebagai component.
 
 Yang masih bisa: isi draft pakai `$.prompt.fill`, kasih ghost text pakai `$.prompt.suggest`, kasih bold atau underline di teks draft pakai `$.prompt.paint`, dan baca ketikan lewat event `prompt.edit` dan `prompt.autocomplete`. Dialog izin tool juga ga ada di daftar, tapi keputusan izinnya bisa di-hook lewat `tool.check`.
+
+</PickPanel>
+
+<PickPanel id="BesidePrompt">
+
+**`BesidePrompt`**: ruang di kanan kotak input, buat hal kecil kayak meter, ikon status, atau sprite. Ini di samping kotak input, jadi kotaknya sendiri tetap ga bisa digambar ulang.
+
+Kayak `AbovePrompt`, event ini dipanggil sekali per plugin, dan `BesidePromptList` ngatur urutan cell-nya. Isinya cuma boleh `Box`, `Text`, dan `Client`, dan cell-nya ga pernah nerima ketikan. Terminal cuma manggil ini di layout fullscreen. Di aplikasi desktop, dia muncul di tab Code, di samping kotak pesan.
+
+</PickPanel>
+
+<PickPanel id="StatusLine">
+
+**`StatusLine`**: status line di bawah kotak input dan di atas baris hint. Dipanggil walaupun settings kamu ga nyebut command `statusLine`. Hook bisa ganti `text`-nya aja, nyembunyiinnya pakai `Box` kosong, atau gambar `Box`, `Text`, dan `Link` sendiri. Cuma dipanggil di terminal.
 
 </PickPanel>
 
@@ -458,6 +494,8 @@ Yang masih bisa: isi draft pakai `$.prompt.fill`, kasih ghost text pakai `$.prom
 
 **`$.ui.toast(teks)`** munculin notifikasi sementara, juga dari hook mana aja.
 
+Toast promosi dan hint punya Claude Code sendiri lewat event `ui.offer` dulu sebelum muncul di terminal. Balikin `{ isShown: false }` buat nyembunyiinnya. Peringatan dan toast punya plugin ga lewat event ini.
+
 Buat notifikasi sistem, ada `$.ui.notify(teks, { title })` sejak 2.1.295. Dia ngirim lewat channel notifikasi yang kamu pilih di setting `preferredNotifChannel` (iTerm2, kitty, Ghostty, atau bell), terus balikin `isSent` plus `channel`, atau `reason` kalau ga kekirim. `channel` bisa `client`, artinya aplikasi yang ngangkat notifikasinya. `reason: no-surface` sekarang juga muncul kalau mod-nya udah di-unload sebelum notifikasi terkirim.
 
 Di aplikasi, options-nya nambah: `key` buat ngasih nama (dikirim lagi pakai key yang sama, notifikasi lama diganti), `delayMs` atau `at` buat nahan sampai waktunya (maksimal 7 hari ke depan), dan `untilBack` buat buang notifikasinya kalau kamu udah balik ke session. Terminal ga ngerti empat options itu. `$.ui.cancelNotify(key)` narik balik notifikasi mod kamu sendiri, dan harus dipanggil setelah `notify`-nya selesai.
@@ -474,7 +512,9 @@ Kalau dibuka karena kamu ngetik command atau mencet tombol, pane-nya langsung mu
 
 </TerminalMap>
 
-Tiga yang ga kegambar di atas. `AskUserQuestion` itu dialog pertanyaan pilihan ganda, dan itu juga bisa di-hook.
+Beberapa yang ga kegambar di atas. `AskUserQuestion` itu dialog pertanyaan pilihan ganda, dan itu juga bisa di-hook.
+
+`Underlay` itu lapisan di bawah seluruh UI terminal waktu layout fullscreen, satu per plugin, dan `UnderlayList` ngatur urutannya. Isinya cuma kelihatan di sel yang dibiarin kosong sama UI, ga pernah nutupin teks, dan ga bisa diklik atau di-copy. `BesidePromptList` ngatur urutan cell `BesidePrompt` dengan cara yang sama.
 
 `AgentRow` itu satu baris di daftar subagent dan teammate yang lagi jalan. Hook-nya dapet props `AgentInfo` agent itu, ditambah `rowIds`, `body`, dan `isHidden`. Isi `body` dengan teks buat gantiin kolom bawaan engine, atau set `isHidden: true` buat nyembunyiin barisnya. Event-nya dipanggil di semua surface, tapi desktop cuma nampilin satu baris dan ga nerima press di dalam tree.
 
@@ -785,9 +825,9 @@ on("agent.spawn", ($, e, next) => next({ ...e, model: "haiku" }));
 
 </Tabs>
 
-## Daftar Lengkap 59 Event
+## Daftar Lengkap 61 Event
 
-Ini semua event yang bisa dipasang di `on(...)` di Claude Code 2.1.330. Ketik buat nyari, atau pilih satu grup.
+Ini semua event yang bisa dipasang di `on(...)` di Claude Code 2.1.332. Ketik buat nyari, atau pilih satu grup.
 
 export const eventGroups = [
   {
@@ -849,6 +889,14 @@ export const eventGroups = [
       {
         name: "ui.focus",
         text: "Sebelum fokus pindah lewat Tab, panah, atau klik.",
+      },
+      {
+        name: "ui.tip",
+        text: "Tip spinner berikutnya mau muncul. Pilih, tambah, atau kosongin.",
+      },
+      {
+        name: "ui.offer",
+        text: "Toast promosi atau hint bawaan mau muncul. Bisa disembunyiin.",
       },
       {
         name: "ui.message",
@@ -963,7 +1011,7 @@ export const eventGroups = [
       },
       {
         name: "vcs.diff",
-        text: "Mod nanya apa yang berubah di working copy selain Git.",
+        text: "Mod nanya apa yang berubah di working copy, Git atau sistem lain.",
       },
       {
         name: "vcs.isolate",
@@ -1045,7 +1093,7 @@ export const eventGroups = [
   empty="Ga ada event yang cocok."
 />
 
-Selain 59 itu masih ada dua keluarga lagi. Yang pertama `classic.*`, hook settings model lama kayak `classic.Stop` atau `classic.SessionEnd`, dengan `e` yang sama persis kayak yang mereka terima di stdin. Yang kedua semua panggilan `$` kayak `fs.read` atau `http.fetch`, yang udah dibahas di bagian remote tadi.
+Selain 61 itu masih ada dua keluarga lagi. Yang pertama `classic.*`, hook settings model lama kayak `classic.Stop` atau `classic.SessionEnd`, dengan `e` yang sama persis kayak yang mereka terima di stdin. Yang kedua semua panggilan `$` kayak `fs.read` atau `http.fetch`, yang udah dibahas di bagian remote tadi.
 
 ## Sebelum Install Mod Orang
 
@@ -1107,14 +1155,15 @@ Taruh `.claude-plugin/marketplace.json` di repo-nya. Orang lain cukup install pa
 
 - Mod itu satu file TypeScript yang nyelip di rantai hook. Setiap event lewat semua mod dulu, baru sampai ke perilaku bawaan engine.
 - Rumusnya cuma `on(event, matcher, hook)`, dan hook-nya cuma bisa empat hal: terusin, ubah dulu, jawab sendiri, atau baca hasilnya.
-- `ui.render` bisa ngegambar ulang 20 component: 18 bawaan Claude Code, plus `Placed` buat baris yang ditaruh mod dan `Backdrop` buat latar di desktop dan mobile. Kotak input dan dialog izin ga termasuk.
+- `ui.render` bisa ngegambar ulang 27 component: 25 bawaan Claude Code, plus `Placed` buat baris yang ditaruh mod dan `Backdrop` buat latar di desktop dan mobile. Kotak input dan dialog izin ga termasuk.
 - Semua akses ke luar lewat `$`, dan `$.fs`, `$.process`, `$.http`, serta `$.env` itu yang perlu dicek dulu sebelum install mod orang.
-- Hook yang error di-skip. Buat mod penjaga, selalu pasang `.catch`, termasuk di `tool.judge` dan `tool.run`.
+- Hook yang error di-skip. Buat mod penjaga, selalu pasang `.catch`, termasuk di `tool.judge` dan `tool.run`. Kalau pakai Code Mode, jaga juga di `tool.check`.
 
 Saya sendiri masih di tahap ngoprek. Kalau kamu udah bikin mod yang seru, kasih tau saya, siapa tau bisa masuk post berikutnya 🚀
 
 ## Pembaruan
 
+- **30 November 2026, Claude Code 2.1.332.** Event sekarang 61, karena `ui.tip` dan `ui.offer` masuk, dan panel Spinner serta Toast nyebut keduanya. Komponen `ui.render` sekarang 27, karena `Welcome`, `CodeBlock`, `StatusLine`, `BesidePrompt`, `BesidePromptList`, `Underlay`, dan `UnderlayList` masuk. Empat yang pertama ada di peta layar. Bagian guard sekarang nyebut celah di Code Mode: sebagian call dari script ga lewat `tool.judge`, jadi guard-nya perlu dipasang juga di `tool.check`. Deskripsi `vcs.diff` di daftar event sekarang nyebut Git juga, karena engine udah jawab buat Git. Versi minimal mod penjaga tetap 2.1.300.
 - **23 November 2026, Claude Code 2.1.330.** Event sekarang 59, karena 12 masuk: `tool.judge`, `tool.run`, `tool.offer`, `agent.report`, `session.stop`, `ui.pointer`, dan enam `vcs.*`. Komponen `ui.render` sekarang 20, karena `AgentRow` dan `ContextMenu` masuk, dan latar `Backdrop` bisa berupa elemen `Shader`. Noun `$.vcs` baru, dan `$.agent` dapet `call` dan `limits`, `$.session` dapet `machine`. Bagian guard nyebut `.catch` buat `tool.judge` dan `tool.run`, dan checklist "Sebelum Install Mod Orang" nyebut bahwa `$.tool.call` dan `$.agent.call` ga kena aturan deny, plus `allowManagedModsOnly`. Versi minimal mod penjaga tetap 2.1.300. Claude Code 2.1.330 juga bawa easel, mod bawaan yang gambar chart.
 - **16 November 2026, Claude Code 2.1.325.** Komponen `ui.render` sekarang 18, karena `AbovePromptList` masuk, susunan baris di band atas kotak input. `AbovePrompt` sekarang dipanggil sekali per plugin. Props `Backdrop` berganti nama: `id` jadi `scene`, `colorScheme` jadi `overrideColorScheme`, dan `$.theme.set` sekarang juga nerima latar diam dan palet `colors`. `$.ui` dapet `cancelNotify`, dan `notify` punya options `key`, `delayMs`, `at`, `untilBack`. Request model dari engine sekarang lewat event `http.fetch`, jadi bagian "Sebelum Install Mod Orang" nyebut itu dan `tool.list`. Call `$.model` yang dijawab sekarang masuk `/cost`. Daftar 47 event-nya ga berubah.
 - **9 November 2026, Claude Code 2.1.319.** Komponen `ui.render` sekarang 17, karena `Backdrop` masuk, latar yang dipasang mod lewat `$.theme.set` dan cuma digambar di desktop dan mobile. Noun `$.theme` baru, isinya `set` dan `clear`. `$.model.fork` punya opsi `effort`. `Input` dan `Select` sekarang bisa digambar di mobile juga. Daftar 47 event-nya ga berubah.
