@@ -3,7 +3,7 @@ title: "Bongkar Claude Code Mods: Hook, Event, dan 30 Bagian Layar yang Bisa Dig
 seoTitle: "Bongkar Claude Code Mods: Hook dan Event"
 date: "2026-10-08"
 publishedTime: "2026-10-08T14:55:00Z"
-modifiedTime: "2026-12-07T02:57:00Z"
+modifiedTime: "2026-12-14T02:05:00Z"
 description: "Panduan dari nol buat mod Claude Code: rantai hook, kapan tiap event dipanggil, bagian layar yang bisa digambar ulang, remote $, delapan contoh kasus, dan daftar lengkap 64 event."
 tags:
   [
@@ -23,7 +23,7 @@ Mod itu satu file TypeScript yang nyelip di tengah kerjaan Claude Code. Setiap k
 
 Yang bikin saya kaget: mod bisa ngegambar ulang tampilan bawaan Claude Code. Tiap tool call bisa diganti jadi satu baris, jawaban model bisa digambar ulang pakai gaya lain, dan blok hasil tool bisa disembunyiin. Ini jauh lebih dalam dari sekadar nambah status line atau popup.
 
-Post ini panduan dari nol. Semua nama event, method, dan props di sini saya ambil dari type declaration yang ditulis Claude Code 2.1.337 sendiri. Type declaration versi 2.1.332 masih berlabel _early access_, dan label itu udah ga ada di 2.1.337. Saya tetap ga janji API-nya stabil, jadi detailnya bisa berubah di rilis berikutnya. Perubahan yang udah masuk ke post ini saya catat di bagian [Pembaruan](#pembaruan).
+Post ini panduan dari nol. Semua nama event, method, dan props di sini saya ambil dari type declaration yang ditulis Claude Code 2.1.346 sendiri. Type declaration versi 2.1.332 masih berlabel _early access_, dan label itu udah ga ada sejak 2.1.337. Saya tetap ga janji API-nya stabil, jadi detailnya bisa berubah di rilis berikutnya. Perubahan yang udah masuk ke post ini saya catat di bagian [Pembaruan](#pembaruan).
 
 ## Konsep Inti: Rantai Hook
 
@@ -470,7 +470,7 @@ Yang masih bisa: isi draft pakai `$.prompt.fill`, kasih ghost text pakai `$.prom
 
 **`BesidePrompt`**: ruang di kanan kotak input, buat hal kecil kayak meter, ikon status, atau sprite. Ini di samping kotak input, jadi kotaknya sendiri tetap ga bisa digambar ulang.
 
-Kayak `AbovePrompt`, event ini dipanggil sekali per plugin, dan `BesidePromptList` ngatur urutan cell-nya. Isinya cuma boleh `Box`, `Text`, dan `Client`, dan cell-nya ga pernah nerima ketikan. Terminal cuma manggil ini di layout fullscreen. Di aplikasi desktop, dia muncul di tab Code, di samping kotak pesan.
+Kayak `AbovePrompt`, event ini dipanggil sekali per plugin, dan `BesidePromptList` ngatur urutan cell-nya. Isinya cuma boleh `Box`, `Text`, dan `Client`, plus `Image` di terminal, dan cell-nya ga pernah nerima ketikan. Terminal cuma manggil ini di layout fullscreen. Di aplikasi desktop, dia muncul di tab Code, di samping kotak pesan.
 
 </PickPanel>
 
@@ -550,7 +550,7 @@ Mod ga bisa nyentuh apa-apa secara langsung. Semuanya lewat `$.<noun>.<method>()
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------- |
 | `$.ui`                   | Gambar, kasih tau, buka pane                                                                                                                                                                                          | `status`, `toast`, `notify`, `cancelNotify`, `open`, `close`, `place`, `render`, `log`, `invalidate` |               |
 | `$.audio`                | Bunyi dari file milik mod, atau ngomong                                                                                                                                                                               | `play`, `speak`                                                                                      |               |
-| `$.model`                | `complete` satu call tanpa history, `fork` pakai context session, `classify` pilih satu label                                                                                                                         | `complete`, `stream`, `fork`, `classify`                                                             | kuota model   |
+| `$.model`                | `complete` defaultnya call lepas, bisa dikasih messages dan `tools` (tool-nya ga dijalanin) atau nyambung conversation session atau subagent lewat `from`, `fork` pakai context session, `classify` pilih satu label  | `complete`, `stream`, `fork`, `classify`                                                             | kuota model   |
 | `$.tool`                 | Bikin tool baru buat model, namanya jadi `mcp__<plugin>__<name>`                                                                                                                                                      | `register`, `list`, `call`                                                                           |               |
 | `$.agent`                | Bikin tipe subagent baru, atau start satu                                                                                                                                                                             | `register`, `spawn`, `call`, `list`, `limits`                                                        |               |
 | `$.command`              | Slash command punya mod                                                                                                                                                                                               | `register`, `list`, `run`                                                                            |               |
@@ -843,7 +843,7 @@ on("agent.spawn", ($, e, next) => next({ ...e, model: "haiku" }));
 
 ## Daftar Lengkap 64 Event
 
-Ini semua event yang bisa dipasang di `on(...)` di Claude Code 2.1.337. Ketik buat nyari, atau pilih satu grup.
+Ini semua event yang bisa dipasang di `on(...)` di Claude Code 2.1.346. Ketik buat nyari, atau pilih satu grup.
 
 export const eventGroups = [
   {
@@ -960,7 +960,7 @@ export const eventGroups = [
       { name: "prompt.section", text: "Per section system prompt, satu-satu." },
       {
         name: "prompt.context",
-        text: "Sekali per conversation: context block di pesan pertama.",
+        text: "Sekali per conversation: context block di pesan pertama. Fire lagi kalau session pindah folder, khusus buat claudeMd.",
       },
       {
         name: "prompt.attachment",
@@ -1191,6 +1191,7 @@ Saya sendiri masih di tahap ngoprek. Kalau kamu udah bikin mod yang seru, kasih 
 
 ## Pembaruan
 
+- **14 Desember 2026, Claude Code 2.1.346.** Baris `$.model` di tabel `$` diubah, karena `complete` dan `stream` sekarang bisa nerima messages, `tools`, dan `from`. Katalog event nyebut `prompt.context` yang fire lagi waktu session pindah folder. Isi cell `BesidePrompt` di terminal sekarang boleh `Image`.
 - **7 Desember 2026, Claude Code 2.1.337.** Event sekarang 64, karena `session.load`, `session.state`, dan `ui.key` masuk. Komponen `ui.render` sekarang 30, karena `Ask`, `Placeholder`, dan `CommandRow` masuk. `Placeholder` dan `CommandRow` ada di peta layar, dan `Ask` dijelasin di bawahnya, jadi kalimat yang bilang dialog izin ga bisa disentuh sekarang nyebut `Ask`. Tabel `$` dapet `$.ui.render`, `$.model.stream`, `$.session.load` dan `waitUntil`, `$.fs.remove`, `rename`, dan `copy`, `$.http.stream`, serta `$.process.open` dengan `send`, `end`, `read`, `signal`, dan `close`. Pane bisa `placement: "full"`, dan `Box` dengan `overflowY="scroll"` jadi bagian pane yang di-scroll. Label _early access_ udah ga ada di type declaration, jadi kalimat di pembuka diubah. Bagian guard nyebut `session.load` dan catatan baru di `claude plugin validate`. Versi minimal mod penjaga tetap 2.1.300.
 - **30 November 2026, Claude Code 2.1.332.** Event sekarang 61, karena `ui.tip` dan `ui.offer` masuk, dan panel Spinner serta Toast nyebut keduanya. Komponen `ui.render` sekarang 27, karena `Welcome`, `CodeBlock`, `StatusLine`, `BesidePrompt`, `BesidePromptList`, `Underlay`, dan `UnderlayList` masuk. Empat yang pertama ada di peta layar. Bagian guard sekarang nyebut celah di Code Mode: sebagian call dari script ga lewat `tool.judge`, jadi guard-nya perlu dipasang juga di `tool.check`. Deskripsi `vcs.diff` di daftar event sekarang nyebut Git juga, karena engine udah jawab buat Git. Versi minimal mod penjaga tetap 2.1.300.
 - **23 November 2026, Claude Code 2.1.330.** Event sekarang 59, karena 12 masuk: `tool.judge`, `tool.run`, `tool.offer`, `agent.report`, `session.stop`, `ui.pointer`, dan enam `vcs.*`. Komponen `ui.render` sekarang 20, karena `AgentRow` dan `ContextMenu` masuk, dan latar `Backdrop` bisa berupa elemen `Shader`. Noun `$.vcs` baru, dan `$.agent` dapet `call` dan `limits`, `$.session` dapet `machine`. Bagian guard nyebut `.catch` buat `tool.judge` dan `tool.run`, dan checklist "Sebelum Install Mod Orang" nyebut bahwa `$.tool.call` dan `$.agent.call` ga kena aturan deny, plus `allowManagedModsOnly`. Versi minimal mod penjaga tetap 2.1.300. Claude Code 2.1.330 juga bawa easel, mod bawaan yang gambar chart.
